@@ -1,0 +1,80 @@
+services:
+  consul:
+    image: hashicorp/consul:1.19
+    command: agent -dev -client=0.0.0.0 -ui
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    networks:
+      - kata5
+
+  nginx:
+    image: nginx:1.27.3-alpine
+    depends_on:
+      - consul
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - kata5
+
+  catalog-v1-a:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v1
+      API_VERSION: v1
+      NODE_ID: catalog-v1-a
+      ADVERTISE_HOST: catalog-v1-a
+      PORT: "8081"
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5
+
+  catalog-v1-b:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v1
+      API_VERSION: v1
+      NODE_ID: catalog-v1-b
+      ADVERTISE_HOST: catalog-v1-b
+      PORT: "8081"
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5
+
+  catalog-v2-a:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v2
+      API_VERSION: v2
+      NODE_ID: catalog-v2-a
+      ADVERTISE_HOST: catalog-v2-a
+      PORT: "8081"
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5
+
+  catalog-v2-b:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v2
+      API_VERSION: v2
+      NODE_ID: catalog-v2-b
+      ADVERTISE_HOST: catalog-v2-b
+      PORT: "8081"
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5
+
+networks:
+  kata5:
+    driver: bridge

@@ -2,16 +2,44 @@ package software.ulpgc.katas;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        var service = new ChatService(new MemoryRooms());
-        int httpPort = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
-        int socketPort = args.length > 1 ? Integer.parseInt(args[1]) : 9090;
-        var http = new ChatHttp(service).start(httpPort);
-        var socket = new ChatSocket(service, socketPort);
-        socket.start();
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            http.stop(0);
-            try { socket.close(); } catch (java.io.IOException e) { System.err.println(e.getMessage()); }
-        }));
-        System.out.printf("HTTP http://127.0.0.1:%d/rooms | TCP 127.0.0.1:%d%n", httpPort, socketPort);
+        String serviceName = env("SERVICE_NAME", "catalog-v1");
+        String version = env("API_VERSION", "v1");
+        String nodeId = env("NODE_ID", serviceName + "-local");
+        String advertiseHost = env("ADVERTISE_HOST", "127.0.0.1");
+        int port = Integer.parseInt(env("PORT", "8081"));
+        String consulUrl = System.getenv("CONSUL_URL");
+
+        CatalogService service = new CatalogService(serviceName, nodeId, version, port);
+        service.start();
+        System.out.println("Servicio " + serviceName + " (" + nodeId + ") escuchando en :" + port + service.apiPath());
+
+        if (consulUrl != null && !consulUrl.isBlank()) {
+            ConsulRegistrar registrar = new ConsulRegistrar(consulUrl);
+            registerWithRetry(registrar, serviceName, nodeId, advertiseHost, port);
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                registrar.deregister(nodeId);
+                service.stop();
+            }));
+        }
+    }
+
+    private static void registerWithRetry(
+            ConsulRegistrar registrar, String serviceName, String nodeId, String host, int port) throws InterruptedException {
+        for (int attempt = 1; attempt <= 15; attempt++) {
+            try {
+                registrar.register(serviceName, nodeId, host, port);
+                System.out.println("Registrado en Consul: id=" + nodeId + " service=" + serviceName);
+                return;
+            } catch (Exception e) {
+                System.err.println("Reintento Consul " + attempt + "/15: " + e.getMessage());
+                Thread.sleep(1000);
+            }
+        }
+        throw new IllegalStateException("No fue posible registrar el servicio en Consul tras 15 intentos");
+    }
+
+    private static String env(String name, String fallback) {
+        String value = System.getenv(name);
+        return (value == null || value.isBlank()) ? fallback : value;
     }
 }
