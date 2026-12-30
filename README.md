@@ -1,46 +1,29 @@
-# Kata 5 · Chat con sockets
+# Kata 5 · Balanceo de carga con NGINX y Consul
 
-Crear y listar salas por HTTP e intercambiar mensajes por TCP.
+Repartir peticiones entre réplicas descubiertas dinámicamente con Consul y NGINX.
 
-## Entorno
+## Objetivo
 
-JDK 17 y Maven 3.9 o compatible. Abre `pom.xml` en IntelliJ IDEA y selecciona JDK 17.
+- Configurar al menos dos upstreams dinámicos en NGINX, cada uno con una ruta pública distinta.
+- Arrancar al menos dos réplicas por upstream.
+- Registrar cada réplica en Consul con identificador único, dirección y puerto accesibles y comprobación HTTP `/health`.
+- Descubrir las réplicas sanas mediante DNS SRV de Consul.
+- Identificar la réplica que responde, por ejemplo con la cabecera `X-Node`.
+- Incluir un cliente o script que haga varias peticiones por cada ruta pública.
+- Actualizar los destinos cuando cambien las réplicas sanas sin editar la configuración ni recargar NGINX.
 
-## Compilar y ejecutar
+## Entorno previsto
 
-```powershell
-mvn clean test
-mvn exec:java
-```
+Java 17 para el servicio, Docker Compose para el despliegue, NGINX open source 1.27.3 o posterior y Consul para el registro y descubrimiento de réplicas.
 
-La clase de entrada es `software.ulpgc.katas.Main`.
+## Estado
 
-## Ejecución
-Inicia el servidor con `mvn exec:java`. HTTP escucha en 127.0.0.1:8080 y TCP en 127.0.0.1:9090.
-Los puertos se pueden cambiar con `mvn exec:java -Dexec.args="8081 9091"`.
-POST /rooms recibe JSON `{"name":"Sala"}` y devuelve la sala con su id. GET /rooms lista las salas.
-Por ejemplo, en PowerShell usa `Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/rooms -ContentType application/json -Body '{"name":"Sala"}'`.
-En dos terminales ejecuta `mvn exec:java -Dexec.mainClass=software.ulpgc.katas.ChatClient -Dexec.args="<id> Ana"` y lo mismo con Luis.
-Escribe un mensaje y pulsa Intro. El cliente envía JOIN id usuario y después MSG texto.
-Los mensajes se difunden a la sala. ERROR indica una sala inexistente, un usuario vacío o un mensaje inválido.
-Las salas se guardan en memoria y se pierden al reiniciar.
-
-## Estructura
-
-- `src/main/java` contiene `ChatClient`, `ChatHttp`, `ChatService`, `ChatSocket`, `Main`, `MemoryRooms`, `Participant`, `Room`, `RoomRepository`.
-- `src/main/resources` contiene los datos de ejemplo cuando se necesitan.
-- `src/test/java` contiene las pruebas JUnit.
-
-## Estado y repeticiones
-
-La raíz de `develop` contiene un proyecto base preparado con asistencia para estudiar la kata. No es todavía la versión final de entrega: faltan las repeticiones personales de Miguel en sesiones separadas, con registro de tiempo, errores, atajos y ayuda recibida.
-
-Cuando se realicen, se enlazarán aquí como `repeticiones-personales/01`, `02` y `03`. La integración en `main` se hará al cerrar la kata, tras el vídeo y la clonación limpia final.
+Proyecto base en `develop` para preparar la kata. La base actual todavía es un chat con sockets, así que hay que rehacerla casi entera como despliegue con NGINX y Consul antes de mis repeticiones personales. Aún faltan esas repeticiones, el vídeo y la verificación final desde una clonación limpia antes de pasar a `main`.
 
 ## Verificación
 
-El proyecto base de la raíz pasó sus pruebas con JDK 17 según la verificación registrada al prepararlo. La verificación final se repetirá desde una clonación limpia antes de integrar en `main`.
+Pendiente para la versión oficial: varias peticiones a cada ruta, respuesta de al menos dos réplicas del grupo correcto, baja de una réplica sin perder la ruta y alta de una réplica nueva recibiendo peticiones con NGINX en marcha. La base anterior se probó con JDK 17 ejecutando `mvn clean test` y `mvn exec:java`.
 
 ## Vídeo
 
-Pendiente de grabar y enlazar un vídeo propio de hasta 7 minutos.
+Pendiente de grabar y enlazar.
